@@ -23,6 +23,39 @@ It differs from Git in important ways.
 - **Revisions are mutable.** You can edit any revision in the stack, not
   just the tip.
 
+## Never let jj open an editor
+
+Several jj commands open `$EDITOR` (typically `vim`) when a message or a
+selection is not supplied on the command line. An agent has no TTY, so this
+does not fail cleanly — it fails in one of two bad ways:
+
+- **The command hangs** until something kills it. Observed repeatedly: a tool
+  call sits at 30s with no output, and the operation is left half-applied.
+- **Worse, vim runs headless and consumes stdin**, silently accepting whatever
+  it finds as the commit message.
+
+Always pass the flag that suppresses the editor:
+
+| Command | Editor opens when… | Use instead |
+|---|---|---|
+| `jj describe` | no `-m` | `jj describe -m 'msg'` |
+| `jj commit` | no `-m` | `jj commit -m 'msg'` |
+| `jj split` | no `-m` | `jj split -r REV path… -m 'msg'` |
+| `jj squash` | messages must be combined | `jj squash --use-destination-message` (`-u`) or `-m 'msg'` |
+| `jj resolve` | always (merge tool) | edit the conflicted file directly, then `jj squash` |
+| `jj rebase` | never | — |
+
+Belt and braces for anything that might still reach an editor — `JJ_EDITOR=true`
+makes the "editor" a no-op that exits 0 immediately:
+
+```bash
+JJ_EDITOR=true jj split -r REV path/to/file
+JJ_EDITOR=true jj squash --use-destination-message
+```
+
+Do **not** set this globally in the repo config; it silently discards messages
+for a human running the same commands later.
+
 ## Common Commands
 
 ### Viewing state
@@ -80,10 +113,57 @@ jj squash --into REV -m MSG  # Set a new message (no editor)
 
 ### Rebasing
 ```bash
-jj rebase -r REV -d DEST     # Rebase single revision onto DEST
-jj rebase -s REV -d DEST     # Rebase revision and all descendants
-jj rebase -b REV -d DEST     # Rebase whole branch (REV + ancestors not in DEST)
+jj rebase -s REV -d DEST     # REV *and its descendants* move. Usually what you want.
+jj rebase -b REV -d DEST     # Whole branch (REV + ancestors not in DEST)
+jj rebase -r REV -d DEST     # ONLY REV moves — descendants are REPARENTED. See below.
 ```
+
+#### `-r` detaches descendants — prefer `-s`
+
+`jj rebase -r` does two things, and the second one is easy to miss. From jj's
+own help:
+
+> Rebase the given revisions, **rebasing descendants onto this revision's
+> parent(s)**
+
+So `-r` lifts REV out of the graph and *closes the gap behind it*: every child
+of REV is reparented onto REV's **former parents**. That is the right tool for
+reordering a commit within a stack, and the wrong tool for almost everything
+else.
+
+The damage is silent. There is no warning, nothing conflicts, and the command
+reports success. Observed failure, twice, on a real branch:
+
+```bash
+# prereqs is a merge commit; feature-doc is its only child.
+# Goal: add a fourth parent to the merge.
+jj rebase -r prereqs -d p-alpha -d p-beta -d p-gamma -d docs-fix   # WRONG
+```
+
+`prereqs` gained its fourth parent — and `feature-doc` was silently reparented
+off the merge onto `{p-alpha, p-beta, p-gamma}`. The branch relationship was
+gone, and nobody noticed for a day.
+
+```bash
+jj rebase -s prereqs -d p-alpha -d p-beta -d p-gamma -d docs-fix   # RIGHT
+```
+
+**Rule: reach for `-s` by default. Use `-r` only when you intend descendants to
+close the gap** — i.e. reordering within a stack, usually with `-A`/`-B`.
+
+**Always verify a rebase preserved the topology you expected**, because the
+command will not tell you:
+
+```bash
+# Is CHILD still downstream of PARENT? Empty output = detached.
+jj log -r 'PARENT & ::CHILD' --no-graph -T '"attached"'
+
+# What are this commit's parents now?
+jj log -r 'REV-' --no-graph -T 'change_id.shortest(8) ++ " " ++ bookmarks ++ "\n"'
+```
+
+If it went wrong, `jj op log` records the exact argv of every command and
+`jj op restore <id>` rewinds the whole repo. Nothing is lost.
 
 ### Inserting a revision into the middle of a stack (-A / -B)
 
@@ -320,6 +400,9 @@ Do not push backup bookmarks or remote deletions unless explicitly requested.
   local change; stop rather than silently dropping changes.
 - **`jj rebase -s T -d M` moves unrelated work:** select a more precise root
   `T` and retry from the operation log.
+- **A rebase silently detached a branch:** you used `-r` where `-s` was needed.
+  `-r` reparents descendants onto the rebased revision's *former* parents. See
+  "`-r` detaches descendants" above; recover with `jj op restore`.
 - **The abandon preview contains desired work:** do not abandon it; correct the
   graph or use an explicit revision set.
 - **Conflicts appear after abandoning `M`:** restore the prior operation if the
