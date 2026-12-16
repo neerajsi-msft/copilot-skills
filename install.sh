@@ -3,50 +3,48 @@
 # install.sh — Manage symlinks for skills and selected config/scripts.
 #
 # Usage:
-#   ./install.sh           # create/update symlinks
-#   ./install.sh --remove  # remove symlinks (warn on non-links)
+#   ./install.sh             # create symlinks
+#   ./install.sh --with-wsl  # also enable Beyond Compare for jj on WSL
+#   ./install.sh --remove    # remove symlinks owned by this checkout
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILLS_DIR="${HOME}/.copilot/skills"
 
-mkdir -p "$SKILLS_DIR"
-
 remove=false
-[[ "${1:-}" == "--remove" ]] && remove=true
+with_wsl=false
+case "$#:${1:-}" in
+    0:) ;;
+    1:--with-wsl) with_wsl=true ;;
+    1:--remove) remove=true ;;
+    *)
+        echo "Usage: $0 [--with-wsl | --remove]" >&2
+        exit 2
+        ;;
+esac
 
 ensure_link() {
     local source="$1"
     local target="$2"
     local label="$3"
 
-    mkdir -p "$(dirname "$target")"
-
-    if $remove; then
-        if [[ -L "$target" ]]; then
-            echo "removing $target"
-            rm "$target"
-        elif [[ -e "$target" ]]; then
-            echo "WARN:    $target exists and is not a symlink (not removing)"
-        fi
-        return
-    fi
-
     if [[ -L "$target" ]]; then
         local current
         current="$(readlink "$target")"
 
-        if [[ "$current" == "$source" ]]; then
-            echo "exists:  $label -> $current"
-        else
+        if [[ "$current" != "$source" ]]; then
+            echo "WARN:    $target points to $current (leaving alone)" >&2
+        elif $remove; then
             rm "$target"
-            ln -s "$source" "$target"
-            echo "relinked: $label -> $source"
+            echo "removed: $target"
+        else
+            echo "exists:  $label -> $current"
         fi
     elif [[ -e "$target" ]]; then
-        echo "WARN:    $target exists and is not a symlink"
-    else
+        echo "WARN:    $target exists and is not a symlink (leaving alone)" >&2
+    elif ! $remove; then
+        mkdir -p "$(dirname "$target")"
         ln -s "$source" "$target"
         echo "linked:  $label -> $source"
     fi
@@ -69,3 +67,11 @@ ensure_link "$SCRIPT_DIR/bc-wsl-merge" "${HOME}/bin/bc-wsl-merge" "bc-wsl-merge"
 ensure_link "$SCRIPT_DIR/find-cargo.py" "${HOME}/bin/find-cargo" "find-cargo"
 ensure_link "$SCRIPT_DIR/.jjconfig.toml" "${HOME}/.jjconfig.toml" ".jjconfig.toml"
 ensure_link "$SCRIPT_DIR/.bash_aliases" "${HOME}/.bash_aliases" ".bash_aliases"
+ensure_link "$SCRIPT_DIR/.inputrc" "${HOME}/.inputrc" ".inputrc"
+ensure_link "$SCRIPT_DIR/.gitignore" "${HOME}/.gitignore" ".gitignore"
+ensure_link "$SCRIPT_DIR/.gitconfig.shared" "${HOME}/.gitconfig.shared" ".gitconfig.shared"
+
+if $with_wsl || $remove; then
+    ensure_link "$SCRIPT_DIR/jj-wsl.toml" \
+        "${XDG_CONFIG_HOME:-$HOME/.config}/jj/conf.d/90-beyond-compare.toml" "jj Beyond Compare"
+fi

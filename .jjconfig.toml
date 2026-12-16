@@ -1,18 +1,16 @@
 
 [merge-tools.bc-diff]
-program = "/home/neerajsi/bin/bc-wsl-diff"
+program = "bc-wsl-diff"
 diff-args = ["$left", "$right"]
 
 [merge-tools.bc]
-program = "/home/neerajsi/bin/bc-wsl-merge"
+program = "bc-wsl-merge"
 edit-args = ["$left", "$right", "$output"]
 merge-args = ["$left", "$right", "$base", "$output"]
 merge-tool-edits-conflict-markers = false
 
 [ui]
 editor = "vim"
-diff.tool = "bc-diff"
-merge-editor = "bc"
 
 [aliases]
 ld = ["log", "-T", "builtin_log_detailed"]

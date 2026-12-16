@@ -1,0 +1,5 @@
+set show-all-if-ambiguous on
+set mark-directories on
+set completion-ignore-case on
+
+"\t": menu-complete

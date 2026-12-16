@@ -1,0 +1,3 @@
+[ui]
+diff.tool = "bc-diff"
+merge-editor = "bc"
