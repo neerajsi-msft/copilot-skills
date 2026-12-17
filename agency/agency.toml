@@ -1,0 +1,6 @@
+[profiles.devops.mcps.builtins.ado]
+type = "ado"
+scope_to_current_organization = true
+
+[profiles.devops.mcps.builtins.bluebird]
+type = "bluebird"

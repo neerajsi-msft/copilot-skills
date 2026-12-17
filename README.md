@@ -27,6 +27,13 @@ rerunning the installer if you want to adopt the shared settings.
   Compare 5 at its default Windows installation path, run
   `./install.sh --with-wsl` to link the Beyond Compare settings into jj's
   `conf.d` directory. Launch jj with `~/bin` on `PATH` so it can find the wrappers.
+- **Agency:** The installer links `agency/agency.toml` into `~/.local/agency`
+  (or the absolute directory set in `AGENCY_GLOBAL_CONFIG_PATH`) if no global
+  config exists. From an Azure DevOps checkout, run `agency copilot --profile devops`
+  to enable the Azure DevOps and Bluebird MCPs using the checkout's Git remote.
+  Keep credentials and any fixed organization, project, repository, or branch
+  settings local. To customize the profile without changing the shared file,
+  add overrides under `profiles.devops.mcps.builtins` in a local workspace config.
 
 `./install.sh --remove` removes only links to this checkout. Remove the
 `~/.gitconfig.shared` include from your local `~/.gitconfig` if you no longer

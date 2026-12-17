@@ -71,6 +71,14 @@ ensure_link "$SCRIPT_DIR/.inputrc" "${HOME}/.inputrc" ".inputrc"
 ensure_link "$SCRIPT_DIR/.gitignore" "${HOME}/.gitignore" ".gitignore"
 ensure_link "$SCRIPT_DIR/.gitconfig.shared" "${HOME}/.gitconfig.shared" ".gitconfig.shared"
 
+agency_dir="${AGENCY_GLOBAL_CONFIG_PATH:-$HOME/.local/agency}"
+agency_yaml="$agency_dir/agency.yaml"
+if ! $remove && [[ -e "$agency_yaml" || -L "$agency_yaml" ]]; then
+    echo "WARN:    $agency_yaml already configures Agency (skipping Agency profile)" >&2
+else
+    ensure_link "$SCRIPT_DIR/agency/agency.toml" "$agency_dir/agency.toml" "Agency profile"
+fi
+
 if $with_wsl || $remove; then
     ensure_link "$SCRIPT_DIR/jj-wsl.toml" \
         "${XDG_CONFIG_HOME:-$HOME/.config}/jj/conf.d/90-beyond-compare.toml" "jj Beyond Compare"
