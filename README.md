@@ -10,6 +10,10 @@ rerunning the installer if you want to adopt the shared settings.
   section. The shared aliases add `~/bin` to `PATH` and use `${FUN_ROOT:-$HOME/fun}`
   as the parent directory for the `FunOS` and `StorageClient` checkouts. Set
   `FUN_ROOT` in your local startup file if those checkouts live elsewhere.
+- **Completion:** The installer links a jj completion into bash-completion's
+  per-user directory, where it loads on first use. This requires the
+  `bash-completion` package to be sourced from `~/.bashrc` (the Debian/Ubuntu
+  default).
 - **Readline:** `~/.inputrc` enables case-insensitive completion and Tab cycling.
 - **Git:** Add this at the top of your local `~/.gitconfig` once:
 

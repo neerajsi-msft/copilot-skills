@@ -68,6 +68,8 @@ ensure_link "$SCRIPT_DIR/find-cargo.py" "${HOME}/bin/find-cargo" "find-cargo"
 ensure_link "$SCRIPT_DIR/.jjconfig.toml" "${HOME}/.jjconfig.toml" ".jjconfig.toml"
 ensure_link "$SCRIPT_DIR/.bash_aliases" "${HOME}/.bash_aliases" ".bash_aliases"
 ensure_link "$SCRIPT_DIR/.inputrc" "${HOME}/.inputrc" ".inputrc"
+ensure_link "$SCRIPT_DIR/bash-completion/jj" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions/jj" "jj bash completion"
 ensure_link "$SCRIPT_DIR/.gitignore" "${HOME}/.gitignore" ".gitignore"
 ensure_link "$SCRIPT_DIR/.gitconfig.shared" "${HOME}/.gitconfig.shared" ".gitconfig.shared"
 
